@@ -1,0 +1,8 @@
+option('version', type: 'string', value: '', description: 'Specify custom WDK version to search for')
+option('tests', type: 'boolean', value: false, description: 'Build test drivers')
+option('target_os', type: 'combo', choices: [ 'custom', 'win7', 'win8', 'win8.1', 'win10' ], value: 'win10')
+option('wdf', type: 'boolean', value: false, description: 'Find WDF headers and libraries')
+option('kmdf_version_major', type: 'integer', value: -1, description: 'Specify/Override custom KMDF major version')
+option('kmdf_version_minor', type: 'integer', value: -1, description: 'Specify/Override custom KMDF minor version')
+option('winnt_version', type: 'integer', value: -1, description: 'Specify/Override custom WINNT version')
+option('ntddi_version', type: 'integer', value: -1, description: 'Specify/Override custom NTDDI version')

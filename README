@@ -1,0 +1,7 @@
+FindWDK alternative for meson
+
+Requirements:
+Meson 1.1.0 and higher
+Windows 7 and higher
+
+Usage example: https://github.com/Teselka/findwdk-meson/tree/master/tests/meson.build
