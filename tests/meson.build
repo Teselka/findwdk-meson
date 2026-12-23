@@ -30,6 +30,6 @@ shared_library(
     link_args: test_link_args,
     include_directories: wdk_includes,
     name_suffix: 'sys',
-    win_subsystem: 'NATIVE,"10.00"',
+    win_subsystem: 'native,10.00',
     override_options: [ 'c_winlibs=', 'b_pie=true' ],
 )

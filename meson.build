@@ -2,7 +2,7 @@ project(
     'findwdk',
     'c',
     license: 'MIT',
-    meson_version: '>=1.1.0',
+    meson_version: '>=1.2.0',
     version: '1.0.0',
 )
 
@@ -29,39 +29,51 @@ check_include_dirs = [
 
 # Find newest WDK version
 if wdk_version == ''
-    res = run_command('cmd', '/c', 'dir /A:D %WDK_INCLUDE_ROOT%'.format(wdk_include_root), 
-        check: true,
-        env: {
-            'WDK_INCLUDE_ROOT': '"@0@"'.format(wdk_include_root)
-        }
-    )
+    if build_machine.kernel() == 'nt'
+        ls_res = run_command('cmd', '/c', 'dir /b /A:D %WDK_INCLUDE_ROOT%', 
+            check: true,
+            env: {
+                'WDK_INCLUDE_ROOT': '"@0@"'.format(wdk_include_root)
+            }
+        )
+    else
+        ls_res = run_command('ls', '-A1', '$WDK_INCLUDE_ROOT',
+            check: true,
+            env: {
+                'WDK_INCLUDE_ROOT': wdk_include_root
+            }
+        )
+    endif
 
     _highest_ver = ''
 
-    _lines = res.stdout().split('\n')
-    foreach _line : _lines
-        _s = _line.split('<DIR>')
-        if _s.length() == 2
-            _name = _s[1].strip()
-            if _name != '.' and _name != '..'
-                _root = wdk_include_root / _name
-                _checked = 0
-                foreach dir : check_include_dirs
-                    if fs.is_dir(_root / dir)
-                        _checked = _checked + 1
-                    endif
-                endforeach
+    _lines = ls_res.stdout().splitlines()
+    foreach _name : _lines
+        if _name != '.' and _name != '..'
+            _root = wdk_include_root / _name
+            _checked = 0
+            foreach dir : check_include_dirs
+                if fs.is_dir(_root / dir)
+                    _checked = _checked + 1
+                endif
+            endforeach
 
-                if _checked == check_include_dirs.length()
-                    if _highest_ver != '' or _name.version_compare('>=@0@'.format(_highest_ver))
-                        wdk_version = _name
-                        wdk_version_root = _root
-                        _highest_ver = _name
-                    endif
+            if _checked == check_include_dirs.length()
+                if _highest_ver != '' or _name.version_compare('>=@0@'.format(_highest_ver))
+                    wdk_version = _name
+                    wdk_version_root = _root
+                    _highest_ver = _name
                 endif
             endif
         endif
     endforeach
+
+    if _highest_ver == ''
+        message('WDK candidates: ', _lines)
+        error('Failed to find newest WDK version')
+    endif
+
+    assert(_highest_ver != '', 'Failed to find newest WDK version')
 else
     wdk_include_root = wdk_include_root / wdk_version
 endif
