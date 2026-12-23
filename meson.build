@@ -106,52 +106,54 @@ elif target_os == 'win8'
     wdk_version_params = [ 0x06020000, 1, 11, 0x0602  ]
 elif target_os == 'win7'
     wdk_version_params = [ 0x06010000, 1, 9, 0x0601 ]
-elif target_os != 'custom'
+elif target_os != 'custom' and target_os != 'latest'
     error('Unsupported target os:', target_os)
 endif
 
-if target_os != 'custom'
-    wdk_ntddi_version = wdk_version_params[0]
-    wdk_kmdf_version_major = wdk_version_params[1]
-    wdk_kmdf_version_minor = wdk_version_params[2]
-    wdk_winnt_version = wdk_version_params[3]
+if target_os != 'latest'
+    if target_os != 'custom'
+        wdk_ntddi_version = wdk_version_params[0]
+        wdk_kmdf_version_major = wdk_version_params[1]
+        wdk_kmdf_version_minor = wdk_version_params[2]
+        wdk_winnt_version = wdk_version_params[3]
 
-    if get_option('ntddi_version') != -1
+        if get_option('ntddi_version') != -1
+            wdk_ntddi_version = get_option('ntddi_version')
+        endif
+
+        if get_option('kmdf_version_major') != -1
+            wdk_kmdf_version_major = get_option('kmdf_version_major')
+        endif
+
+        if get_option('kmdf_version_minor') != -1
+            wdk_kmdf_version_minor = get_option('kmdf_version_minor')
+        endif
+
+        if get_option('winnt_version') != -1
+            wdk_winnt_version = get_option('winnt_version')
+        endif
+    else
         wdk_ntddi_version = get_option('ntddi_version')
-    endif
-
-    if get_option('kmdf_version_major') != -1
         wdk_kmdf_version_major = get_option('kmdf_version_major')
-    endif
-
-    if get_option('kmdf_version_minor') != -1
         wdk_kmdf_version_minor = get_option('kmdf_version_minor')
-    endif
-
-    if get_option('winnt_version') != -1
         wdk_winnt_version = get_option('winnt_version')
+        assert(wdk_ntddi_version != -1)
+        assert(wdk_kmdf_version_major != -1)
+        assert(wdk_kmdf_version_minor != -1)
+        assert(wdk_winnt_version != -1)
     endif
-else
-    wdk_ntddi_version = get_option('ntddi_version')
-    wdk_kmdf_version_major = get_option('kmdf_version_major')
-    wdk_kmdf_version_minor = get_option('kmdf_version_minor')
-    wdk_winnt_version = get_option('winnt_version')
-    assert(wdk_ntddi_version != -1)
-    assert(wdk_kmdf_version_major != -1)
-    assert(wdk_kmdf_version_minor != -1)
-    assert(wdk_winnt_version != -1)
+
+    wdk_c_args += [
+        f'-DNTDDI_VERSION=@wdk_ntddi_version@',
+        f'-DKMDF_VERSION_MAJOR=@wdk_kmdf_version_major@',
+        f'-DKMDF_VERSION_MINOR=@wdk_kmdf_version_minor@',
+    ]
+
+    wdk_c_args += [
+        f'-D_WIN32_WINNT=@wdk_winnt_version@',
+        f'-DWINVER=@wdk_winnt_version@',
+    ]
 endif
-
-wdk_c_args += [
-    f'-DNTDDI_VERSION=@wdk_ntddi_version@',
-    f'-DKMDF_VERSION_MAJOR=@wdk_kmdf_version_major@',
-    f'-DKMDF_VERSION_MINOR=@wdk_kmdf_version_minor@',
-]
-
-wdk_c_args += [
-    f'-D_WIN32_WINNT=@wdk_winnt_version@',
-    f'-DWINVER=@wdk_winnt_version@',
-]
 
 wdk_lib_paths = [
     wdk_root / 'Lib/' + wdk_version + '/km/' / wdk_platform + '/'
@@ -214,11 +216,15 @@ else
     wdk_opt_link_args += '/ENTRY:DriverEntry'
 endif
 
-# Windows 8
-if wdk_ntddi_version >= 0x06020000
-    wdk_lib_names += 'BufferOverflowFastFailK.lib'
+if target_os != 'latest'
+    # Windows 8
+    if wdk_ntddi_version >= 0x06020000
+        wdk_lib_names += 'BufferOverflowFastFailK.lib'
+    else
+        wdk_lib_names += 'BufferOverflowK.lib'
+    endif
 else
-    wdk_lib_names += 'BufferOverflowK.lib'
+    wdk_lib_names += 'BufferOverflowFastFailK.lib'
 endif
 
 foreach lib : wdk_lib_names
